@@ -5,7 +5,7 @@ project('gptranslate', 'cpp',
     'warning_level=2',
     'buildtype=release',
     'optimization=2',
-    'b_vscrt=mt'
+    'b_vscrt=static_from_buildtype'
   ]
 )
 # Older libstdc++ versions (notably GCC 8) require -lstdc++fs for C++17
