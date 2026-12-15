@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iomanip>
+#include <limits>
 #include <regex>
 #include <sstream>
 #include <stdexcept>
@@ -41,6 +42,21 @@ std::string pystr(const std::string& s) {
         o += c;
     }
     return o + "'";
+}
+// Matplotlib truncates canvas dimensions to integer pixels. Correct a
+// possible one-ULP undershoot when converting explicit pixels to inches.
+std::string figure_size(const Document& d) {
+    auto inches = [&](int pixels) {
+        double value = pixels / 100.0;
+        if (d.explicit_size && value * 100.0 < pixels)
+            value = std::nextafter(value, std::numeric_limits<double>::infinity());
+        return value;
+    };
+    std::ostringstream o;
+    if (d.explicit_size)
+        o << std::setprecision(std::numeric_limits<double>::max_digits10);
+    o << inches(d.width) << "," << inches(d.height);
+    return o.str();
 }
 // Translate gnuplot-specific color names to Matplotlib-compatible names.
 // Preserve other names, including hex colors and user-defined RGB values.
@@ -379,12 +395,11 @@ std::string MatplotlibBackend::generate(const Document& d) const {
     }
     if (d.positioned_multiplot) {
         // Explicit gnuplot geometry is expressed as fractions of the figure.
-        o << "fig = plt.figure(figsize=(" << d.width / 100.0 << "," << d.height / 100.0
-          << "), dpi=100)\n";
+        o << "fig = plt.figure(figsize=(" << figure_size(d) << "), dpi=100)\n";
     } else {
         o << "fig, axes = plt.subplots(" << (d.multiplot ? d.rows : 1) << ", "
-          << (d.multiplot ? d.cols : 1) << ", squeeze=False, figsize=(" << d.width / 100.0 << ","
-          << d.height / 100.0 << "), dpi=100)\n";
+          << (d.multiplot ? d.cols : 1) << ", squeeze=False, figsize=(" << figure_size(d)
+          << "), dpi=100)\n";
         o << "axes = axes.flatten()\n";
         if (d.plots.size() >
             static_cast<size_t>((d.multiplot ? d.rows : 1) * (d.multiplot ? d.cols : 1))) {
@@ -1612,11 +1627,14 @@ std::string MatplotlibBackend::generate(const Document& d) const {
                          "15))\n";
                     o << "    _key_cols = max(1, (len(handles) + _key_rows - 1) // "
                          "_key_rows)\n";
-                    o << "    if _key_cols > 1:\n";
-                    o << "        _key_width, _key_height = fig.get_size_inches()\n";
-                    o << "        fig.set_size_inches(_key_width + 1.0 * (_key_cols - "
-                         "1), "
-                         "_key_height, forward=True)\n";
+                    // Preserve the requested canvas; only implicit sizes may grow.
+                    if (!d.explicit_size) {
+                        o << "    if _key_cols > 1:\n";
+                        o << "        _key_width, _key_height = fig.get_size_inches()\n";
+                        o << "        fig.set_size_inches(_key_width + 1.0 * (_key_cols - "
+                             "1), "
+                             "_key_height, forward=True)\n";
+                    }
                     o << "    ax.legend(handles, labels, loc=" << pystr(loc) << ", bbox_to_anchor=("
                       << x << ", " << y << "), ncol=_key_cols)\n";
                 } else {

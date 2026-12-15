@@ -422,3 +422,12 @@ test('inline-missing-lines', py,
   args: [meson.current_source_dir() / 'tests' / 'check_inline_missing_lines.py',
          exe.full_path(), meson.current_source_dir() / 'tests' / 'inline-missing-lines.gp',
          meson.current_build_dir() / 'inline-missing-lines.py'])
+
+# libgretl's terminal-independent plot-size metadata fixes the canvas size.
+# Retain automatic sizing for old scripts and check actual Agg pixel dimensions.
+foreach mode : ['single', 'terminal', 'grid', 'positioned', 'panplot', 'invalid', 'data-comments']
+  test('plot-size-' + mode, py,
+    args: [meson.current_source_dir() / 'tests' / 'check_plot_size.py',
+           exe.full_path(), mode],
+    depends: exe)
+endforeach

@@ -1522,7 +1522,7 @@ ParseResult parse(const std::string& source, const std::string& source_path) {
     std::vector<double> contour_levels;
     for (size_t i = 0; i < lines.size(); ++i) {
         auto s = trim(lines[i]);
-        if (s.empty() || s[0] == '#')
+        if (s.empty())
             continue;
         // A named data block is a declaration, not a plotting command.
         // Its terminator is taken literally and the data rows are retained intact.
@@ -1552,6 +1552,25 @@ ParseResult parse(const std::string& source, const std::string& source_path) {
             }
         }
         try {
+            if (s[0] == '#') {
+                // libgretl records custom pixel dimensions without selecting
+                // a terminal. Comments inside multiplot panels do not size
+                // the whole figure.
+                if (!d.multiplot && starts(s, "# plot-size:")) {
+                    static const std::regex size_re(R"(^# plot-size:\s*(\d+)\s*,\s*(\d+)\s*$)");
+                    std::smatch m;
+                    if (!std::regex_match(s, m, size_re))
+                        throw std::runtime_error("invalid plot-size: " + s);
+                    const int w = std::stoi(m[1].str());
+                    const int h = std::stoi(m[2].str());
+                    if (w <= 0 || h <= 0)
+                        throw std::runtime_error("plot-size dimensions must be positive");
+                    d.width = w;
+                    d.height = h;
+                    d.explicit_size = true;
+                }
+                continue;
+            }
             // Restricted named functions in SankeyPlot are cubic polynomials
             // of x. Reject definitions containing unsupported expressions.
             // The same assignment syntax also defines general validated
@@ -2289,7 +2308,8 @@ ParseResult parse(const std::string& source, const std::string& source_path) {
                 std::istringstream ts(t);
                 ts >> d.terminal;
                 std::smatch m;
-                if (std::regex_search(t, m, std::regex(R"(size\s+(\d+)\s*,\s*(\d+))"))) {
+                if (!d.explicit_size &&
+                    std::regex_search(t, m, std::regex(R"(size\s+(\d+)\s*,\s*(\d+))"))) {
                     d.width = std::stoi(m[1]);
                     d.height = std::stoi(m[2]);
                 }

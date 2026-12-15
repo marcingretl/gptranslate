@@ -321,6 +321,8 @@ struct Document {
     std::vector<double> linetype_widths;
     std::string output, terminal{"pngcairo"};
     int width{800}, height{600};
+    // A libgretl plot-size comment fixes the overall figure dimensions.
+    bool explicit_size{false};
     bool multiplot{false};
     // Overall figure title from set multiplot ... title.
     std::string multiplot_title;
