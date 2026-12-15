@@ -46,7 +46,12 @@ test('basic', py, args: [check, exe.full_path(), meson.current_source_dir() / 't
 test('passengers', py, args: [check, exe.full_path(), meson.current_source_dir() / 'tests' / 'passengers.gp', meson.current_build_dir() / 'passengers-test.py'])
 
 # libgretl's version query must continue working without Python/matplotlib.
-test('version-probe', exe, args: [meson.current_source_dir() / 'tests' / 'gpver_query'], workdir: meson.current_build_dir())
+foreach mode : ['legacy', 'windows', 'stdout', 'invalid', 'cli-version']
+  test('version-probe-' + mode, py,
+    args: [meson.current_source_dir() / 'tests' / 'check_version_probe.py',
+           exe.full_path(), mode, meson.project_version()],
+    depends: exe)
+endforeach
 
 # Named blocks are reusable data sources and do not consume inline rows.
 test('named-block', py, args: [check, exe.full_path(), meson.current_source_dir() / 'tests' / 'named-block.gp', meson.current_build_dir() / 'named-block-test.py'])

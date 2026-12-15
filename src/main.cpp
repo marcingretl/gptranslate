@@ -168,6 +168,19 @@ int main(int argc, char** argv) {
                              "Translate gnuplot source to Python/matplotlib; never execute "
                              "it.\n";
                 return 0;
+            } else if (arg == "-e") {
+                // Recent non-Windows libgretl queries the version on stdout.
+                // Do not execute arbitrary gnuplot expressions.
+                if (++i >= argc) {
+                    throw std::runtime_error("-e requires an expression");
+                }
+                const std::string expr = argv[i];
+                if (expr == "set print \"-\"; print sprintf(\"%.1f.%s\", "
+                            "GPVAL_VERSION, GPVAL_PATCHLEVEL)") {
+                    std::cout << "5.4.0\n";
+                    return 0;
+                }
+                throw std::runtime_error("unsupported -e expression");
             } else if (arg == "--version") {
                 std::cout << "gp-executor " << GPTRANSLATE_VERSION << '\n';
                 return 0;
