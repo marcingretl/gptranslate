@@ -1,5 +1,5 @@
 project('gptranslate', 'cpp',
-  version: '0.13.1-git',
+  version: '0.20.0',
   default_options: [
     'cpp_std=c++17',
     'warning_level=2',
@@ -39,7 +39,8 @@ exe = executable('gp-executor', 'src/main.cpp',
   link_args: filesystem_link_args,
   install: true)
 
-# Translation tests must not execute matplotlib or create PNG files.
+# Translation-only checks inspect the generated Python without running it.
+# Selected runtime checks execute generated plots using Matplotlib in Agg.
 py = import('python').find_installation('python3')
 check = meson.current_source_dir() / 'tests' / 'check_translation.py'
 test('basic', py, args: [check, exe.full_path(), meson.current_source_dir() / 'tests' / 'basic.gp', meson.current_build_dir() / 'basic-test.py'])
@@ -430,4 +431,34 @@ foreach mode : ['single', 'terminal', 'grid', 'positioned', 'panplot', 'invalid'
     args: [meson.current_source_dir() / 'tests' / 'check_plot_size.py',
            exe.full_path(), mode],
     depends: exe)
+endforeach
+
+# Register the existing standalone regressions so the full Meson suite
+# also exercises these previously manual translation and rendering checks.
+test('color-xy-palette', py,
+  args: [meson.current_source_dir() / 'tests' / 'check_color_xy_palette.py',
+         exe.full_path(), meson.current_source_dir() / 'tests' / 'color-xy-palette.gp',
+         meson.current_build_dir() / 'color-xy-palette.py'])
+test('compact-text-commands', py,
+  args: [meson.current_source_dir() / 'tests' / 'check_compact_text_commands.py',
+         exe.full_path()])
+test('empty-text-commands', py,
+  args: [meson.current_source_dir() / 'tests' / 'check_empty_text_commands.py',
+         exe.full_path()])
+test('locale-acf-pacf', py,
+  args: [meson.current_source_dir() / 'tests' / 'check_locale_acf_pacf.py',
+         exe.full_path(), meson.current_source_dir() / 'tests' / 'locale-acf-pacf.gp'])
+test('key-layout-panplot', py,
+  args: [meson.current_source_dir() / 'tests' / 'check_key_layout.py',
+         exe.full_path(), meson.current_source_dir() / 'tests' / 'panplot.gp',
+         meson.current_build_dir() / 'key-layout-panplot.py', 'panplot'])
+test('key-layout-bvar', py,
+  args: [meson.current_source_dir() / 'tests' / 'check_key_layout.py',
+         exe.full_path(), meson.current_source_dir() / 'tests' / 'bvar-reset.gp',
+         meson.current_build_dir() / 'key-layout-bvar.py', 'bvar'])
+foreach kind : ['pie', 'candles', 'candles-volume', 'sankey']
+  test('priority5-' + kind, py,
+    args: [meson.current_source_dir() / 'tests' / 'check_priority5_constructs.py',
+           exe.full_path(), meson.current_source_dir() / 'tests' / ('priority5-' + kind + '.gp'),
+           meson.current_build_dir() / ('priority5-' + kind + '.py'), kind])
 endforeach

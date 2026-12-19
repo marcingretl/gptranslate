@@ -2,10 +2,11 @@
 """Regression test for gnuplot text commands without whitespace."""
 import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
-executor = os.environ.get("GP_EXECUTOR", "gp-executor")
+executor = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("GP_EXECUTOR", "gp-executor")
 commands = (
     "set title' Posterior density estimate, Gaussian kernel, scale = 1'",
     'set xlabel"Horizontal axis"',

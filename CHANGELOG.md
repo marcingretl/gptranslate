@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.20.0] - 2026-12-19
+
+### Release highlights
+
+- Consolidated the gretl-oriented translator ahead of gretl4py 0.70.
+- Supported terminal-independent `# plot-size: WIDTH,HEIGHT` metadata from
+  libgretl, with precedence over terminal sizes, fixed explicit canvas
+  dimensions at 100 DPI and retained automatic sizing for old scripts.
+  Covered single plots, grid and positioned multiplots, wide legends,
+  invalid dimensions, and data-block or panel-local comments.
+- Distinguished the actual `gp-executor --version` (derived from the Meson
+  project version) from the gnuplot compatibility value `5.4.0`. Tested the
+  legacy file-query protocol, Windows-style filenames, the stdout version
+  query, and rejection of unsupported `-e` expressions.
+- Registered ten previously manual test cases, covering color-mapped
+  trajectories, compact and empty text commands, locale-specific ACF/PACF
+  input, panplot and BVAR legend layouts, pie charts, candlesticks (with and
+  without volume), and Sankey diagrams. The suite now contains 124 cases.
+- Updated release documentation and test dependencies. The release-preparation
+  changes do not modify the C++ parser, backend, or CLI implementation.
+
+### Verification
+
+- 19 December 2026: **124/124 registered test invocations passed** after a
+  warning-free GNU/Linux x86-64 build with GCC 14.2.0, using Python 3.12.16,
+  NumPy 2.3.5 and Matplotlib 3.10.8. The tests were run directly from the
+  Meson test declarations (Meson/Ninja were unavailable in the audit
+  environment). Native release-commit builds and Meson runs on the target
+  platforms remain release checks. See `RELEASE_NOTES_0.20.0.md`.
+
 ## [0.13.0] - 2026-11-22
 
 ### Highlights and release verification
